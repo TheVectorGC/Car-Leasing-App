@@ -1,0 +1,23 @@
+spring:
+  application:
+    name: CarLeasing
+
+  profiles:
+    active: local
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus
+  metrics:
+    enable:
+      all: false
+      process.uptime: true
+      http.server.requests: true
+      system.cpu.usage: true
+      system.memory.used: true
+      jdbc.connections.active: true
+  endpoint:
+    health:
+      show-details: always

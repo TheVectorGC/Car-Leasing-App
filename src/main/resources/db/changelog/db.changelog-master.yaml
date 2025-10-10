@@ -1,0 +1,211 @@
+databaseChangeLog:
+  - changeSet:
+      id: create-table-cars
+      author: Vector
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: cars
+      changes:
+        - createTable:
+            tableName: cars
+            columns:
+              - column:
+                  name: vin
+                  type: VARCHAR(17)
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: brand
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: model
+                  type: VARCHAR(50)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: release_year
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: price
+                  type: DECIMAL(18,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+
+  - changeSet:
+      id: create-table-clients
+      author: Vector
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: clients
+      changes:
+        - createTable:
+            tableName: clients
+            columns:
+              - column:
+                  name: client_id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: full_name
+                  type: VARCHAR(100)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: passport_number
+                  type: VARCHAR(11)
+                  constraints:
+                    unique: true
+                    nullable: false
+              - column:
+                  name: phone_number
+                  type: VARCHAR(20)
+                  constraints:
+                    unique: true
+                    nullable: false
+
+  - changeSet:
+      id: create-table-leasing_contracts
+      author: Vector
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: leasing_contracts
+      changes:
+        - createTable:
+            tableName: leasing_contracts
+            columns:
+              - column:
+                  name: leasing_contract_id
+                  type: UUID
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: client_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_contract_client
+                    references: clients(client_id)
+              - column:
+                  name: car_vin
+                  type: VARCHAR(17)
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_contract_car
+                    references: cars(vin)
+              - column:
+                  name: term_months
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: initial_payment
+                  type: DECIMAL(18,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: interest_rate
+                  type: DOUBLE
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+        - addForeignKeyConstraint:
+            baseTableName: leasing_contracts
+            baseColumnNames: client_id
+            referencedTableName: clients
+            referencedColumnNames: client_id
+            constraintName: fk_contract_client
+        - addForeignKeyConstraint:
+            baseTableName: leasing_contracts
+            baseColumnNames: car_vin
+            referencedTableName: cars
+            referencedColumnNames: vin
+            constraintName: fk_contract_car
+
+  - changeSet:
+      id: create-table-payments
+      author: Vector
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: payments
+      changes:
+        - createTable:
+            tableName: payments
+            columns:
+              - column:
+                  name: leasing_contract_id
+                  type: UUID
+                  constraints:
+                    nullable: false
+              - column:
+                  name: payment_number
+                  type: INT
+                  constraints:
+                    nullable: false
+              - column:
+                  name: amount
+                  type: DECIMAL(18,2)
+                  constraints:
+                    nullable: false
+              - column:
+                  name: status
+                  type: VARCHAR(20)
+                  constraints:
+                    nullable: false
+        - addPrimaryKey:
+            tableName: payments
+            columnNames: leasing_contract_id, payment_number
+            constraintName: pk_payments
+        - addForeignKeyConstraint:
+            baseTableName: payments
+            baseColumnNames: leasing_contract_id
+            referencedTableName: leasing_contracts
+            referencedColumnNames: leasing_contract_id
+            constraintName: fk_payment_contract
+
+  - changeSet:
+      id: create-indexes
+      author: Vector
+      changes:
+        - createIndex:
+            tableName: leasing_contracts
+            indexName: idx_contract_client
+            columns:
+              - column:
+                  name: client_id
+        - createIndex:
+            tableName: leasing_contracts
+            indexName: idx_contract_car
+            columns:
+              - column:
+                  name: car_vin
+        - createIndex:
+            tableName: payments
+            indexName: idx_payment_contract
+            columns:
+              - column:
+                  name: leasing_contract_id
