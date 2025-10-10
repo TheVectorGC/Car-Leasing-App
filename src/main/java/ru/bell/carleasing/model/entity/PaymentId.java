@@ -1,6 +1,5 @@
 package ru.bell.carleasing.model.entity;
 
-import jakarta.persistence.Embeddable;
 import java.io.Serializable;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
@@ -9,7 +8,6 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 
 @Getter
-@Embeddable
 @EqualsAndHashCode
 @NoArgsConstructor
 @AllArgsConstructor

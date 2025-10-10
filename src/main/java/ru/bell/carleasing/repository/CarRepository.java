@@ -2,12 +2,9 @@ package ru.bell.carleasing.repository;
 
 import java.util.List;
 import java.util.Optional;
-import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.stereotype.Repository;
 import ru.bell.carleasing.model.entity.CarEntity;
 
-@Repository
-public interface CarRepository extends JpaRepository<CarEntity, String> {
+public interface CarRepository {
     Optional<CarEntity> findByVin(String vin);
     List<CarEntity> findByBrand(String brand);
     List<CarEntity> findByModel(String model);
@@ -17,4 +14,6 @@ public interface CarRepository extends JpaRepository<CarEntity, String> {
     List<CarEntity> findByModelAndReleaseYear(String model, int releaseYear);
     List<CarEntity> findByBrandAndModelAndReleaseYear(String brand, String model, int releaseYear);
     boolean existsByVin(String vin);
+    List<CarEntity> findAll();
+    <S extends CarEntity> S save(S entity);
 }
