@@ -19,6 +19,4 @@ public interface LeasingContractRepository extends JpaRepository<LeasingContract
 
     @EntityGraph(attributePaths = {"client", "car"})
     List<LeasingContractEntity> findByStatus(LeasingContractStatus leasingContractStatus);
-
-    boolean existsByLeasingContractId(UUID leasingContractId);
 }

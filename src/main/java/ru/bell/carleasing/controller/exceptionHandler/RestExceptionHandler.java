@@ -11,8 +11,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import ru.bell.carleasing.exception.CarAlreadyInLeasingException;
 import ru.bell.carleasing.exception.CarNotFoundException;
 import ru.bell.carleasing.exception.ClientNotFoundException;
+import ru.bell.carleasing.exception.InitialPaymentExceedsCarPriceException;
 import ru.bell.carleasing.exception.LeasingContractAlreadyClosedException;
 import ru.bell.carleasing.exception.LeasingContractNotFoundException;
 import ru.bell.carleasing.exception.PassportNumberAlreadyExistsException;
@@ -42,6 +44,12 @@ public class RestExceptionHandler {
         );
     }
 
+    @ExceptionHandler(CarAlreadyInLeasingException.class)
+    public ResponseEntity<StandardErrorResponse> handleCarAlreadyInLeasingException(CarAlreadyInLeasingException ex) {
+        log.warn("CarAlreadyInLeasingException: {}", ex.getMessage());
+        return buildStandardErrorResponse("CarAlreadyInLeasingException", ex.getMessage(), HttpStatus.CONFLICT);
+    }
+
     @ExceptionHandler(CarNotFoundException.class)
     public ResponseEntity<StandardErrorResponse> handleCarNotFoundException(CarNotFoundException ex) {
         log.warn("CarNotFoundException: {}", ex.getMessage());
@@ -52,6 +60,12 @@ public class RestExceptionHandler {
     public ResponseEntity<StandardErrorResponse> handleClientNotFoundException(ClientNotFoundException ex) {
         log.warn("ClientNotFoundException: {}", ex.getMessage());
         return buildStandardErrorResponse("ClientNotFoundException", ex.getMessage(), HttpStatus.NOT_FOUND);
+    }
+
+    @ExceptionHandler(InitialPaymentExceedsCarPriceException.class)
+    public ResponseEntity<StandardErrorResponse> handleInitialPaymentExceedsCarPriceException(InitialPaymentExceedsCarPriceException ex) {
+        log.warn("InitialPaymentExceedsCarPriceException: {}", ex.getMessage());
+        return buildStandardErrorResponse("InitialPaymentExceedsCarPriceException", ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
 
     @ExceptionHandler(LeasingContractAlreadyClosedException.class)

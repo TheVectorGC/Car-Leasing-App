@@ -12,7 +12,7 @@ public interface ClientRepository extends JpaRepository<ClientEntity, UUID> {
     Optional<ClientEntity> findByClientId(UUID clientId);
     List<ClientEntity> findByFullName(String fullName);
     Optional<ClientEntity> findByPassportNumber(String passportNumber);
-
+    Optional<ClientEntity> findByFullNameAndPassportNumber(String fullName, String passportNumber);
     boolean existsByPassportNumber(String passportNumber);
     boolean existsByPhoneNumber(String phoneNumber);
 }

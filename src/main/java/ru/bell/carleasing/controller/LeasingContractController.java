@@ -21,7 +21,7 @@ import ru.bell.carleasing.service.LeasingContractService;
 @Slf4j
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/v1/leasing-сontracts")
+@RequestMapping("/api/v1/leasing-contracts")
 public class LeasingContractController {
     private final LeasingContractService leasingContractService;
     private final LeasingApplicationService leasingApplicationService;

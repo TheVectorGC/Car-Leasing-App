@@ -102,15 +102,11 @@ databaseChangeLog:
                   type: UUID
                   constraints:
                     nullable: false
-                    foreignKeyName: fk_contract_client
-                    references: clients(client_id)
               - column:
                   name: car_vin
                   type: VARCHAR(17)
                   constraints:
                     nullable: false
-                    foreignKeyName: fk_contract_car
-                    references: cars(vin)
               - column:
                   name: term_months
                   type: INT

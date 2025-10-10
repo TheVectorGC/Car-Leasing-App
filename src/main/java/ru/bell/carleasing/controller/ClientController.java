@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import ru.bell.carleasing.model.dto.request.ClientRequestDto;
 import ru.bell.carleasing.model.dto.request.ClientSearchRequestDto;
-import ru.bell.carleasing.model.dto.response.ClientResponseDto;
+import ru.bell.carleasing.model.dto.ClientDto;
 import ru.bell.carleasing.service.ClientService;
 
 @Slf4j
@@ -31,12 +31,12 @@ public class ClientController {
     }
 
     @GetMapping
-    public ResponseEntity<List<ClientResponseDto>> getAllClients() {
+    public ResponseEntity<List<ClientDto>> getAllClients() {
         return ResponseEntity.ok(clientService.getAllClients());
     }
 
     @GetMapping("/search")
-    public ResponseEntity<List<ClientResponseDto>> searchClients(@Valid @ModelAttribute ClientSearchRequestDto clientSearchRequestDto) {
+    public ResponseEntity<List<ClientDto>> searchClients(@Valid @ModelAttribute ClientSearchRequestDto clientSearchRequestDto) {
         return ResponseEntity.ok(clientService.searchClients(clientSearchRequestDto));
     }
 }

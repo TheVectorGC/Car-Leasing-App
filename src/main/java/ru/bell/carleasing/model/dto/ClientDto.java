@@ -1,8 +1,8 @@
-package ru.bell.carleasing.model.dto.response;
+package ru.bell.carleasing.model.dto;
 
 import java.util.UUID;
 
-public record ClientResponseDto(
+public record ClientDto(
     UUID clientId,
     String fullName,
     String passportNumber,

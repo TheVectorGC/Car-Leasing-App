@@ -7,7 +7,7 @@ spring:
       on-profile: local
 
   datasource:
-    url: jdbc:postgresql://db:5432/car-leasing
+    url: jdbc:postgresql://localhost:5432/car-leasing
     username: postgres
     password: postgres
     driver-class-name: org.postgresql.Driver

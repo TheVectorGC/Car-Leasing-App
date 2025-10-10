@@ -15,6 +15,7 @@ import ru.bell.carleasing.model.entity.PaymentEntity;
 import ru.bell.carleasing.model.entity.PaymentId;
 import ru.bell.carleasing.model.enumeration.PaymentStatus;
 import ru.bell.carleasing.repository.PaymentRepository;
+import ru.bell.carleasing.service.MappingService;
 import ru.bell.carleasing.service.PaymentService;
 import java.math.RoundingMode;
 
@@ -34,11 +35,18 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional(readOnly = true)
     public List<PaymentResponseDto> getPaymentsByLeasingContractId(UUID leasingContractId) {
+        log.info("Fetching payments for leasing contract ID: {}.", leasingContractId);
         List<PaymentEntity> paymentEntities = paymentRepository.findByPaymentIdLeasingContractId(leasingContractId);
+
         if (paymentEntities.isEmpty()) {
+            log.warn("No payments found for leasing contract ID: {}.", leasingContractId);
             throw new LeasingContractNotFoundException("Leasing contract with ID '" + leasingContractId + "' not found.");
         }
-        return mappingService.mapToPaymentResponseDto(paymentEntities);
+
+        List<PaymentResponseDto> result = mappingService.mapToPaymentResponseDto(paymentEntities);
+        log.info("Payments for leasing contract ID: {} retrieved: {} .", leasingContractId, result.size());
+
+        return result;
     }
 
     @Override
@@ -48,10 +56,15 @@ public class PaymentServiceImpl implements PaymentService {
         int termMonths,
         BigDecimal initialPayment,
         double interestRate,
-        BigDecimal price) {
+        BigDecimal price
+    ) {
+        log.info("Generating payment schedule for leasing contract ID: {}, term: {} months.",
+            leasingContractId, termMonths);
 
         List<PaymentEntity> paymentEntities = generatePayments(leasingContractId, termMonths, initialPayment, interestRate, price);
+
         paymentRepository.saveAll(paymentEntities);
+        log.info("Successfully generated and saved payments for leasing contract ID: {}.", leasingContractId);
     }
 
     private List<PaymentEntity> generatePayments(
@@ -59,13 +72,13 @@ public class PaymentServiceImpl implements PaymentService {
         int termMonths,
         BigDecimal initialPayment,
         double interestRate,
-        BigDecimal price) {
-
+        BigDecimal price
+    ) {
         List<PaymentEntity> paymentEntities = new ArrayList<>();
-
         BigDecimal loanAmount = price.subtract(initialPayment);
 
         if (loanAmount.compareTo(BigDecimal.ZERO) <= 0) {
+            log.info("Loan amount is zero or negative, creating zero-amount payments.");
             for (int i = 1; i <= termMonths; i++) {
                 PaymentId paymentId = new PaymentId(leasingContractId, i);
                 PaymentEntity paymentEntity = new PaymentEntity(
@@ -82,27 +95,38 @@ public class PaymentServiceImpl implements PaymentService {
             .divide(BigDecimal.valueOf(100), 10, RoundingMode.HALF_UP)
             .divide(BigDecimal.valueOf(12), 10, RoundingMode.HALF_UP);
 
-        BigDecimal monthlyPayment = calculateAnnuityPayment(loanAmount, monthlyRate, termMonths);
+        BigDecimal exactMonthlyPayment = calculateAnnuityPayment(loanAmount, monthlyRate, termMonths);
+
+        BigDecimal roundedMonthlyPayment = exactMonthlyPayment.setScale(2, RoundingMode.UP);
+
         BigDecimal remainingDebt = loanAmount;
+        BigDecimal totalOverpayment = BigDecimal.ZERO;
 
         for (int i = 1; i <= termMonths; i++) {
             PaymentId paymentId = new PaymentId(leasingContractId, i);
             BigDecimal amount;
 
-            if (i == termMonths) {
-                BigDecimal lastInterest = remainingDebt.multiply(monthlyRate);
-                amount = remainingDebt.add(lastInterest);
-            }
-            else {
-                amount = monthlyPayment;
-                BigDecimal interest = remainingDebt.multiply(monthlyRate);
+            if (i < termMonths) {
+                amount = roundedMonthlyPayment;
+                BigDecimal interest = remainingDebt.multiply(monthlyRate).setScale(10, RoundingMode.HALF_UP);
                 BigDecimal principal = amount.subtract(interest);
                 remainingDebt = remainingDebt.subtract(principal);
+                totalOverpayment = totalOverpayment.add(roundedMonthlyPayment.subtract(exactMonthlyPayment));
+            }
+            else {
+                BigDecimal lastInterest = remainingDebt.multiply(monthlyRate).setScale(10, RoundingMode.HALF_UP);
+                BigDecimal exactLastPayment = remainingDebt.add(lastInterest);
+
+                amount = exactLastPayment.subtract(totalOverpayment).setScale(2, RoundingMode.HALF_UP);
+
+                if (amount.compareTo(BigDecimal.ZERO) < 0) {
+                    amount = BigDecimal.ZERO;
+                }
             }
 
             PaymentEntity paymentEntity = new PaymentEntity(
                 paymentId,
-                amount.setScale(2, RoundingMode.HALF_UP),
+                amount,
                 PaymentStatus.UNPAID
             );
 
@@ -113,8 +137,11 @@ public class PaymentServiceImpl implements PaymentService {
     }
 
     private BigDecimal calculateAnnuityPayment(BigDecimal loanAmount, BigDecimal monthlyRate, int termMonths) {
-        BigDecimal numerator = monthlyRate.multiply(loanAmount);
+        if (monthlyRate.compareTo(BigDecimal.ZERO) == 0) {
+            return loanAmount.divide(BigDecimal.valueOf(termMonths), 2, RoundingMode.HALF_UP);
+        }
 
+        BigDecimal numerator = monthlyRate.multiply(loanAmount);
         BigDecimal denominator = BigDecimal.ONE.subtract(
             BigDecimal.ONE.divide(BigDecimal.ONE.add(monthlyRate).pow(termMonths, MathContext.DECIMAL128), MathContext.DECIMAL128)
         );

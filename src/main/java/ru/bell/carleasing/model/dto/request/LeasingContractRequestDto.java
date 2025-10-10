@@ -6,11 +6,13 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.UUID;
+import ru.bell.carleasing.util.validation.annotation.ValidVin;
 
 public record LeasingContractRequestDto(
     @NotNull(message = "Client ID can't be empty.")
     UUID clientId,
 
+    @ValidVin
     @NotBlank(message = "Car VIN can't be empty.")
     String carVin,
 

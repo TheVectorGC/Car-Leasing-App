@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import ru.bell.carleasing.model.dto.CarDto;
+import ru.bell.carleasing.model.dto.request.CarRequestDto;
 import ru.bell.carleasing.model.dto.request.CarSearchRequestDto;
 import ru.bell.carleasing.service.CarService;
 
@@ -24,8 +25,8 @@ public class CarController {
     private final CarService carService;
 
     @PostMapping
-    public ResponseEntity<Void> createCar(@Valid @RequestBody CarDto carDto) {
-        carService.createCar(carDto);
+    public ResponseEntity<Void> createCar(@Valid @RequestBody CarRequestDto carRequestDto) {
+        carService.createCar(carRequestDto);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 

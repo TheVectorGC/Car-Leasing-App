@@ -5,7 +5,6 @@ import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 import ru.bell.carleasing.model.entity.CarEntity;
-import ru.bell.carleasing.model.enumeration.CarStatus;
 
 @Repository
 public interface CarRepository extends JpaRepository<CarEntity, String> {
