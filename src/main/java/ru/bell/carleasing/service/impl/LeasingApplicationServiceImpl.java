@@ -163,7 +163,7 @@ public class LeasingApplicationServiceImpl implements LeasingApplicationService 
         log.info("Payment processing completed successfully for leasing contract ID: {}.", leasingContractId);
     }
 
-    private void closeLeasingContract(LeasingContractResponseDto leasingContractResponseDto) {
+    public void closeLeasingContract(LeasingContractResponseDto leasingContractResponseDto) {
         UUID clientId = leasingContractResponseDto.clientDto().clientId();
         String carVin = leasingContractResponseDto.carDto().vin();
 

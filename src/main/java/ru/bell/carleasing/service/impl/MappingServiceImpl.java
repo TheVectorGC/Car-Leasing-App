@@ -74,6 +74,10 @@ public class MappingServiceImpl implements MappingService {
         LeasingContractEntity leasingContractEntity,
         List<PaymentResponseDto> paymentResponseDtos
     ) {
+        List<PaymentResponseDto> payments = paymentResponseDtos != null
+            ? paymentResponseDtos
+            : List.of();
+
         return new LeasingContractResponseDto(
             leasingContractEntity.getLeasingContractId(),
             mapToClientResponseDto(leasingContractEntity.getClient()),
@@ -82,7 +86,7 @@ public class MappingServiceImpl implements MappingService {
             leasingContractEntity.getInitialPayment(),
             leasingContractEntity.getInterestRate(),
             leasingContractEntity.getStatus(),
-            paymentResponseDtos
+            payments
         );
     }
 }

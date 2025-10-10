@@ -11,6 +11,7 @@ import ru.bell.carleasing.model.dto.response.LeasingContractResponseDto;
 import ru.bell.carleasing.model.entity.LeasingContractEntity;
 import ru.bell.carleasing.model.enumeration.LeasingContractStatus;
 import ru.bell.carleasing.repository.LeasingContractRepository;
+import ru.bell.carleasing.service.LeasingContractFileService;
 import ru.bell.carleasing.service.LeasingContractService;
 import ru.bell.carleasing.service.MappingService;
 import ru.bell.carleasing.service.PaymentService;
@@ -22,11 +23,13 @@ public class LeasingContractServiceImpl implements LeasingContractService {
     private final LeasingContractRepository leasingContractRepository;
     private final PaymentService paymentService;
     private final MappingService mappingService;
+    private final LeasingContractFileService leasingContractFileService;
 
     @Override
     @Transactional
     public void saveLeasingContract(LeasingContractEntity leasingContractEntity) {
         leasingContractRepository.save(leasingContractEntity);
+        leasingContractFileService.saveToFile(leasingContractEntity);
     }
 
     @Override

@@ -1,5 +1,11 @@
 package ru.bell.carleasing.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +18,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import ru.bell.carleasing.controller.exceptionHandler.StandardErrorResponse;
+import ru.bell.carleasing.controller.exceptionHandler.ValidationErrorResponse;
 import ru.bell.carleasing.model.dto.CarDto;
 import ru.bell.carleasing.model.dto.request.CarRequestDto;
 import ru.bell.carleasing.model.dto.request.CarSearchRequestDto;
@@ -21,20 +29,47 @@ import ru.bell.carleasing.service.CarService;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/cars")
+@Tag(name = "Car Management", description = "APIs for managing cars in the leasing system.")
 public class CarController {
     private final CarService carService;
 
+
+    @Operation(
+        summary = "Create a new car",
+        description = "Registers a new car in the system. Validates VIN uniqueness and car details."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Car created successfully."),
+        @ApiResponse(responseCode = "400", description = "Validation error in request data.",
+            content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
+        @ApiResponse(responseCode = "409", description = "Car with specified VIN already exists.",
+            content = @Content(schema = @Schema(implementation = StandardErrorResponse.class)))
+    })
     @PostMapping
     public ResponseEntity<Void> createCar(@Valid @RequestBody CarRequestDto carRequestDto) {
         carService.createCar(carRequestDto);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
+    @Operation(
+        summary = "Get all cars",
+        description = "Retrieves a list of all cars available in the system."
+    )
+    @ApiResponse(responseCode = "200", description = "List of cars retrieved successfully.")
     @GetMapping
     public ResponseEntity<List<CarDto>> getAllCars() {
         return ResponseEntity.ok(carService.getAllCars());
     }
 
+    @Operation(
+        summary = "Search cars",
+        description = "Searches cars by brand, model, release year. All parameters are optional."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Search completed successfully."),
+        @ApiResponse(responseCode = "400", description = "Invalid search parameters.",
+            content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class)))
+    })
     @GetMapping("/search")
     public ResponseEntity<List<CarDto>> searchCars(@Valid @ModelAttribute CarSearchRequestDto carSearchRequestDto) {
         return ResponseEntity.ok(carService.searchCars(carSearchRequestDto));

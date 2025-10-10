@@ -1,5 +1,11 @@
 package ru.bell.carleasing.controller;
 
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
 import lombok.RequiredArgsConstructor;
@@ -12,6 +18,8 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import ru.bell.carleasing.controller.exceptionHandler.StandardErrorResponse;
+import ru.bell.carleasing.controller.exceptionHandler.ValidationErrorResponse;
 import ru.bell.carleasing.model.dto.request.ClientRequestDto;
 import ru.bell.carleasing.model.dto.request.ClientSearchRequestDto;
 import ru.bell.carleasing.model.dto.ClientDto;
@@ -21,20 +29,46 @@ import ru.bell.carleasing.service.ClientService;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/clients")
+@Tag(name = "Client Management", description = "APIs for managing clients in the leasing system.")
 public class ClientController {
     private final ClientService clientService;
 
+    @Operation(
+        summary = "Create a new client",
+        description = "Registers a new client in the system. Validates passport and phone number uniqueness."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "201", description = "Client created successfully."),
+        @ApiResponse(responseCode = "400", description = "Validation error in request data.",
+            content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
+        @ApiResponse(responseCode = "409", description = "Client with specified passport or phone already exists.",
+            content = @Content(schema = @Schema(implementation = StandardErrorResponse.class)))
+    })
     @PostMapping
     public ResponseEntity<Void> createClient(@Valid @RequestBody ClientRequestDto clientRequestDto) {
         clientService.createClient(clientRequestDto);
         return new ResponseEntity<>(HttpStatus.CREATED);
     }
 
+    @Operation(
+        summary = "Get all clients",
+        description = "Retrieves a list of all clients registered in the system."
+    )
+    @ApiResponse(responseCode = "200", description = "List of clients retrieved successfully.")
     @GetMapping
     public ResponseEntity<List<ClientDto>> getAllClients() {
         return ResponseEntity.ok(clientService.getAllClients());
     }
 
+    @Operation(
+        summary = "Search clients",
+        description = "Searches clients by full, passport number. All parameters are optional."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Search completed successfully."),
+        @ApiResponse(responseCode = "400", description = "Invalid search parameters.",
+            content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class)))
+    })
     @GetMapping("/search")
     public ResponseEntity<List<ClientDto>> searchClients(@Valid @ModelAttribute ClientSearchRequestDto clientSearchRequestDto) {
         return ResponseEntity.ok(clientService.searchClients(clientSearchRequestDto));

@@ -34,3 +34,6 @@ build/
 
 ### Logs ###
 /logs/
+
+# Leasing contracts
+/leasing_contracts/

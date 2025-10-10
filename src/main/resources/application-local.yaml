@@ -1,6 +1,11 @@
 server:
   port: 8085
 
+leasing:
+  contracts:
+    files:
+      path: "./leasing_contracts"
+
 spring:
   config:
     activate:
