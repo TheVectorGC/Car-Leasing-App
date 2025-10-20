@@ -5,6 +5,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -29,10 +30,10 @@ import ru.bell.carleasing.service.CarService;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/cars")
+@SecurityRequirement(name = "bearerAuth")
 @Tag(name = "Car Management", description = "APIs for managing cars in the leasing system.")
 public class CarController {
     private final CarService carService;
-
 
     @Operation(
         summary = "Create a new car",

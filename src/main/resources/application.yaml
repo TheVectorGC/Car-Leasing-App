@@ -5,6 +5,10 @@ spring:
   profiles:
     active: local
 
+jwt:
+  secret: "b3f6a94d2c8e71b05f9a3e2d8c4b6a790e1d3f5a7c2b8e4d6f9a1b5c3e7d8a0f4b6c9e2d5a7b1f3c8e4a6d9b2f5c7e1a3d8b4f6c9a2e5b7d1f3"
+  expiration: 86400000
+
 management:
   endpoints:
     web:
