@@ -14,10 +14,8 @@ spring:
   rabbitmq:
     host: localhost
     port: 5672
-    username: guest
-    password: guest
-    template:
-      default-receive-queue: leasing.queue
+    username: rabbitmq
+    password: rabbitmq
     listener:
       simple:
         default-requeue-rejected: false

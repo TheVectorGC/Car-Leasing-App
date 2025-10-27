@@ -21,25 +21,7 @@ public class RabbitMQMessageListener {
     private final LeasingApplicationService leasingApplicationService;
 
     @RabbitListener(queues = RabbitMQConfig.LEASING_QUEUE)
-    public void processMessage(Object message) {
-        log.info("Received message from RabbitMQ: {}", message);
-
-        if (message instanceof CarCreationMessage carCreationMessage) {
-            processCarCreationMessage(carCreationMessage);
-        }
-        else if (message instanceof ClientCreationMessage clientCreationMessage) {
-            processClientCreationMessage(clientCreationMessage);
-        }
-        else if (message instanceof LeasingContractCreationMessage leasingContractCreationMessage) {
-            processLeasingContractCreationMessage(leasingContractCreationMessage);
-        }
-        else {
-            log.warn("Unknown message type received: {}", message.getClass().getSimpleName());
-            throw new IllegalArgumentException("Unknown message type: " + message.getClass().getSimpleName());
-        }
-    }
-
-    private void processCarCreationMessage(CarCreationMessage carCreationMessage) {
+    public void processCarCreationMessage(CarCreationMessage carCreationMessage) {
         log.info("Processing car creation message: {}", carCreationMessage.messageHeader().messageId());
         try {
             carService.createCar(carCreationMessage.carData());
@@ -51,7 +33,8 @@ public class RabbitMQMessageListener {
         }
     }
 
-    private void processClientCreationMessage(ClientCreationMessage clientCreationMessage) {
+    @RabbitListener(queues = RabbitMQConfig.LEASING_QUEUE)
+    public void processClientCreationMessage(ClientCreationMessage clientCreationMessage) {
         log.info("Processing client creation message: {}", clientCreationMessage.messageHeader().messageId());
         try {
             clientService.createClient(clientCreationMessage.clientData());
@@ -63,7 +46,8 @@ public class RabbitMQMessageListener {
         }
     }
 
-    private void processLeasingContractCreationMessage(LeasingContractCreationMessage leasingContractCreationMessage) {
+    @RabbitListener(queues = RabbitMQConfig.LEASING_QUEUE)
+    public void processLeasingContractCreationMessage(LeasingContractCreationMessage leasingContractCreationMessage) {
         log.info("Processing leasing contract creation message: {}", leasingContractCreationMessage.messageHeader().messageId());
         try {
             leasingApplicationService.createLeasingContract(leasingContractCreationMessage.leasingContractData());

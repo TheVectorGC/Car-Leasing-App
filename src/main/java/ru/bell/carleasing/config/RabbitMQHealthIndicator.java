@@ -21,7 +21,8 @@ public class RabbitMQHealthIndicator implements HealthIndicator {
                 return null;
             });
             return Health.up().withDetail("message", "RabbitMQ is available").build();
-        } catch (Exception e) {
+        }
+        catch (Exception e) {
             log.warn("RabbitMQ health check failed: {}", e.getMessage());
             return Health.down().withDetail("error", "RabbitMQ is not available: " + e.getMessage()).build();
         }
