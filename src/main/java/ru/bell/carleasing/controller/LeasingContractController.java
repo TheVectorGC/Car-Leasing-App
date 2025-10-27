@@ -23,10 +23,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import ru.bell.carleasing.controller.exceptionHandler.StandardErrorResponse;
 import ru.bell.carleasing.controller.exceptionHandler.ValidationErrorResponse;
+import ru.bell.carleasing.model.dto.rabbitmq.LeasingContractCreationMessage;
+import ru.bell.carleasing.model.dto.rabbitmq.RabbitMQMessage;
 import ru.bell.carleasing.model.dto.request.LeasingContractRequestDto;
 import ru.bell.carleasing.model.dto.response.LeasingContractResponseDto;
 import ru.bell.carleasing.service.LeasingApplicationService;
 import ru.bell.carleasing.service.LeasingContractService;
+import ru.bell.carleasing.service.RabbitMQService;
 
 @Slf4j
 @RestController
@@ -37,13 +40,14 @@ import ru.bell.carleasing.service.LeasingContractService;
 public class LeasingContractController {
     private final LeasingContractService leasingContractService;
     private final LeasingApplicationService leasingApplicationService;
+    private final RabbitMQService rabbitMQService;
 
     @Operation(
         summary = "Create a new leasing contract",
         description = "Creates a new leasing contract for a client and car. Generates payment schedule automatically."
     )
     @ApiResponses({
-        @ApiResponse(responseCode = "201", description = "Leasing contract created successfully."),
+        @ApiResponse(responseCode = "202", description = "Leasing contract creation request accepted for processing."),
         @ApiResponse(responseCode = "400", description = "Validation error in request data.",
             content = @Content(schema = @Schema(implementation = ValidationErrorResponse.class))),
         @ApiResponse(responseCode = "404", description = "Client or car not found.",
@@ -53,8 +57,19 @@ public class LeasingContractController {
     })
     @PostMapping
     public ResponseEntity<Void> createLeasingContract(@Valid @RequestBody LeasingContractRequestDto leasingContractRequestDto) {
-        leasingApplicationService.createLeasingContract(leasingContractRequestDto);
-        return new ResponseEntity<>(HttpStatus.CREATED);
+        log.info("Sending leasing contract creation request to RabbitMQ for client: {} and car: {}",
+            leasingContractRequestDto.clientId(), leasingContractRequestDto.carVin());
+
+        LeasingContractCreationMessage leasingContractCreationMessage = new LeasingContractCreationMessage(
+            new RabbitMQMessage(UUID.randomUUID(), "LEASING_CONTRACT_CREATION", System.currentTimeMillis()),
+            leasingContractRequestDto
+        );
+
+        rabbitMQService.sendLeasingContractCreationMessage(leasingContractCreationMessage);
+
+        log.info("Leasing contract creation request sent to RabbitMQ for client: {} and car: {}",
+            leasingContractRequestDto.clientId(), leasingContractRequestDto.carVin());
+        return new ResponseEntity<>(HttpStatus.ACCEPTED);
     }
 
     @Operation(

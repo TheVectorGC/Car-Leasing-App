@@ -11,6 +11,17 @@ spring:
     activate:
       on-profile: local
 
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    template:
+      default-receive-queue: leasing.queue
+    listener:
+      simple:
+        default-requeue-rejected: false
+
   datasource:
     url: jdbc:postgresql://localhost:5432/car-leasing
     username: postgres
