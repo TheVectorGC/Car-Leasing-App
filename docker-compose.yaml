@@ -1,15 +1,58 @@
+version: '3.8'
+
 services:
   db:
     image: postgres:18
-    container_name: postgres
+    container_name: car-leasing-db
     environment:
       POSTGRES_DB: car-leasing
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
     ports:
       - "5432:5432"
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d car-leasing"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  app:
+    build: .
+    container_name: car-leasing-app
+    ports:
+      - "8085:8085"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/car-leasing
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+
+      JWT_SECRET: "b3f6a94d2c8e71b05f9a3e2d8c4b6a790e1d3f5a7c2b8e4d6f9a1b5c3e7d8a0f4b6c9e2d5a7b1f3c8e4a6d9b2f5c7e1a3d8b4f6c9a2e5b7d1f3"
+      JWT_EXPIRATION: "86400000"
+
+      SPRING_LIQUIBASE_ENABLED: "true"
+
+      SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"
+      SPRING_JPA_SHOW_SQL: "false"
+
+      LEASING_CONTRACTS_FILES_PATH: "/app/leasing_contracts"
+      LOGGING_FILE_NAME: "/app/logs/car-leasing-docker.log"
+
+      SPRING_JPA_OPEN_IN_VIEW: "false"
+      SPRING_JPA_PROPERTIES_HIBERNATE_FORMAT_SQL: "true"
+
+    depends_on:
+      db:
+        condition: service_healthy
+
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8085/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
 volumes:
   postgres_data:
