@@ -1,4 +1,49 @@
+version: '3.8'
+
 services:
+  app:
+    build: .
+    container_name: car-leasing-app
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_APPLICATION_NAME: CarLeasing
+
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/car-leasing
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+
+      JWT_SECRET: "b3f6a94d2c8e71b05f9a3e2d8c4b6a790e1d3f5a7c2b8e4d6f9a1b5c3e7d8a0f4b6c9e2d5a7b1f3c8e4a6d9b2f5c7e1a3d8b4f6c9a2e5b7d1f3"
+      JWT_EXPIRATION: "86400000"
+
+      SPRING_LIQUIBASE_ENABLED: "true"
+      SPRING_JPA_HIBERNATE_DDL_AUTO: "validate"
+      SPRING_JPA_SHOW_SQL: "false"
+
+      LEASING_CONTRACTS_FILES_PATH: "/app/leasing_contracts"
+      LOGGING_FILE_NAME: "/app/logs/car-leasing-docker.log"
+
+    depends_on:
+      db:
+        condition: service_healthy
+      kafka:
+        condition: service_started  # Меняем на started, так как healthcheck сложно для Kafka KRaft
+
+    volumes:
+      - ./app_logs:/app/logs
+      - ./leasing_contracts:/app/leasing_contracts
+
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8085/actuator/health" ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s  # Увеличиваем до 120 секунд для Kafka
+
   db:
     image: postgres:18
     container_name: postgres
@@ -9,7 +54,12 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U postgres -d car-leasing" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   kafka:
     image: apache/kafka:3.7.0
@@ -20,6 +70,7 @@ services:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # 🔥 ИСПРАВЛЕНО: Убираем разделение на два листенера
       KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
       KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
@@ -28,8 +79,14 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_LOG_DIRS: /tmp/kraft-combined-logs
-      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:19092
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"  # Отключаем, топики создаются через KafkaConfig
+      # 🔥 ИСПРАВЛЕНО: Один advertised listener для внутренней сети Docker
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      # Добавляем для стабильности
+      KAFKA_NUM_PARTITIONS: 3
+      KAFKA_DEFAULT_REPLICATION_FACTOR: 1
+    volumes:
+      - kafka_data:/tmp/kraft-combined-logs
 
   kafka-ui:
     image: provectuslabs/kafka-ui:latest
@@ -44,3 +101,4 @@ services:
 
 volumes:
   postgres_data:
+  kafka_data:

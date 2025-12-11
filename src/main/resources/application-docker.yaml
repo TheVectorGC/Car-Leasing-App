@@ -1,0 +1,73 @@
+spring:
+  config:
+    activate:
+      on-profile: docker
+
+  application:
+    name: CarLeasing
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+    hikari:
+      maximum-pool-size: 10
+
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_BOOTSTRAP_SERVERS}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    consumer:
+      group-id: car-leasing-docker-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "ru.bell.carleasing.model.dto.kafka"
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+
+  liquibase:
+    enabled: ${SPRING_LIQUIBASE_ENABLED:true}
+    change-log: classpath:/db/changelog/db.changelog-master.yaml
+
+server:
+  port: 8085
+
+jwt:
+  secret: ${JWT_SECRET}
+  expiration: ${JWT_EXPIRATION}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus
+  metrics:
+    enable:
+      all: false
+      process.uptime: true
+      http.server.requests: true
+      system.cpu.usage: true
+      system.memory.used: true
+      jdbc.connections.active: true
+  endpoint:
+    health:
+      show-details: always
+
+logging:
+  file:
+    name: /app/logs/car-leasing-docker.log
+  level:
+    root: INFO
+    ru.bell.carleasing: INFO
+
+leasing:
+  contracts:
+    files:
+      path: ${LEASING_CONTRACTS_FILES_PATH}
